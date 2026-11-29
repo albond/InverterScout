@@ -242,5 +242,18 @@
   "web.settings_tapo_required": "Beide Tapo-Anmeldeinformationen sind erforderlich",
   "web.settings_tuya_required": "Gültige Tuya-Anmeldeinformationen und Region sind erforderlich",
   "web.invalid_tuya_protocol_version": "Wählen Sie eine unterstützte Tuya-Protokollversion",
-  "web.settings_unknown_action": "Unbekannte Einstellungsaktion"
+  "web.settings_unknown_action": "Unbekannte Einstellungsaktion",
+  "settings.forecast_title": "Akkuprognose",
+  "settings.forecast_help": "Wie lange der Akku bei einem Stromausfall hält. Der typische Verbrauch wird nach jedem Ausfall ohne Generator automatisch gelernt.",
+  "settings.floor_soc": "Abschaltschwelle des Wechselrichters, %",
+  "settings.floor_soc_help": "Akkustand, bei dem der Wechselrichter die Last abschaltet.",
+  "settings.house_rate": "Typischer Verbrauch, % pro Stunde",
+  "settings.house_rate_help": "Aus {count} Ausfällen gelernt. Leer lassen, um neu zu lernen.",
+  "settings.alert_low": "Warnung bei niedrigem Akkustand, %",
+  "settings.alert_critical": "Warnung bei kritischem Akkustand, %",
+  "web.settings_invalid_forecast": "Prüfen Sie die Prognosewerte: Abschaltung 0–50 %, Verbrauch 0,5–50 %/h, kritische Warnung unter der niedrigen.",
+  "access.features": "Funktionen",
+  "web.feature_saved": "Einstellung gespeichert",
+  "web.feature_invalid": "Unbekannter Benutzer oder unbekannte Funktion",
+  "access.features_count": "{on} von {total}"
 }

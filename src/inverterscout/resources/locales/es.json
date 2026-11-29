@@ -242,5 +242,18 @@
   "web.settings_tapo_required": "Ambos campos de credenciales de Tapo son obligatorios",
   "web.settings_tuya_required": "Se requieren credenciales y región de Tuya válidas",
   "web.invalid_tuya_protocol_version": "Seleccione una versión compatible del protocolo Tuya",
-  "web.settings_unknown_action": "Acción de configuración desconocida"
+  "web.settings_unknown_action": "Acción de configuración desconocida",
+  "settings.forecast_title": "Pronóstico de la batería",
+  "settings.forecast_help": "Cuánto durará la batería durante un corte. El consumo típico se aprende automáticamente después de cada corte sin generador.",
+  "settings.floor_soc": "Nivel de corte del inversor, %",
+  "settings.floor_soc_help": "Nivel de batería en el que el inversor desconecta la carga.",
+  "settings.house_rate": "Consumo típico, % por hora",
+  "settings.house_rate_help": "Aprendido de {count} corte(s). Déjelo vacío para aprender desde cero.",
+  "settings.alert_low": "Alerta de batería baja en, %",
+  "settings.alert_critical": "Alerta de batería crítica en, %",
+  "web.settings_invalid_forecast": "Revise los valores del pronóstico: corte 0–50 %, consumo 0,5–50 %/h, alerta crítica por debajo de la alerta baja.",
+  "access.features": "Funciones",
+  "web.feature_saved": "Ajuste guardado",
+  "web.feature_invalid": "Usuario o función desconocidos",
+  "access.features_count": "{on} de {total}"
 }

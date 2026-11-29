@@ -242,5 +242,18 @@
   "web.settings_tapo_required": "Ambele câmpuri de autentificare Tapo sunt obligatorii",
   "web.settings_tuya_required": "Sunt necesare acreditări și regiune Tuya valide",
   "web.invalid_tuya_protocol_version": "Selectați o versiune acceptată a protocolului Tuya",
-  "web.settings_unknown_action": "Acțiune de setări necunoscută"
+  "web.settings_unknown_action": "Acțiune de setări necunoscută",
+  "settings.forecast_title": "Prognoza bateriei",
+  "settings.forecast_help": "Cât va rezista bateria în timpul unei pene de curent. Consumul tipic este învățat automat după fiecare pană fără generator.",
+  "settings.floor_soc": "Pragul de oprire al invertorului, %",
+  "settings.floor_soc_help": "Nivelul bateriei la care invertorul deconectează consumatorii.",
+  "settings.house_rate": "Consum tipic, % pe oră",
+  "settings.house_rate_help": "Învățat din pene de curent: {count}. Lăsați gol pentru a învăța de la zero.",
+  "settings.alert_low": "Alertă baterie descărcată la, %",
+  "settings.alert_critical": "Alertă baterie critică la, %",
+  "web.settings_invalid_forecast": "Verificați valorile prognozei: oprire 0–50%, consum 0,5–50 %/h, alerta critică sub alerta de baterie descărcată.",
+  "access.features": "Funcții",
+  "web.feature_saved": "Setare salvată",
+  "web.feature_invalid": "Utilizator sau funcție necunoscută",
+  "access.features_count": "{on} din {total}"
 }

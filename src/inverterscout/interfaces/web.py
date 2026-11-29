@@ -172,6 +172,7 @@ def _build_status_json(status: dict, subscriber_mgr=None, language: str = "en") 
             pre_gen_soc=getattr(grid, "pre_gen_soc", 0),
             pre_gen_time=getattr(grid, "pre_gen_time", 0),
             language=language,
+            soc_at_grid_lost=getattr(grid, "soc_at_grid_lost", 0),
         )
         if est:
             bat_estimate_text = f"~{est['remaining_text']} ({est['depletion_time_text']})"
@@ -387,6 +388,7 @@ async def start_web_server(
                             pre_gen_soc=getattr(grid, "pre_gen_soc", 0),
                             pre_gen_time=getattr(grid, "pre_gen_time", 0),
                             language=ui_language,
+                            soc_at_grid_lost=getattr(grid, "soc_at_grid_lost", 0),
                         )
                         if est:
                             estimate_text = (
@@ -537,6 +539,23 @@ async def start_web_server(
                 }
             )
 
+        # Per-user switches for extension features (empty without extensions).
+        from inverterscout.extensions import user_features as extension_features
+        from inverterscout.settings.user_features import load as load_user_features
+
+        features = extension_features()
+        choices = load_user_features() if features else {}
+        for user in active_users:
+            user_choices = choices.get(str(user["chat_id"]), {})
+            user["features"] = [
+                {
+                    "key": feature.key,
+                    "label": feature.label(ui_language),
+                    "enabled": bool(user_choices.get(feature.key, feature.default)),
+                }
+                for feature in features
+            ]
+
         blocked_users = []
         for cid in sorted(active_subscriber_mgr.blocked):
             display_name = active_subscriber_mgr.get_display_name(cid)
@@ -572,6 +591,7 @@ async def start_web_server(
             "msg": msg,
             "pending_users": pending_users,
             "active_users": active_users,
+            "user_features": features,
             "blocked_users": blocked_users,
             "pending_count": len(pending_users),
             "active_count": len(active_users),
@@ -641,6 +661,24 @@ async def start_web_server(
         except (ValueError, TypeError):
             raise web.HTTPFound(
                 "/admin?msg=" + translate("web.invalid_chat_id", language=ui_language)
+            )
+
+        if action == "features":
+            # The feature panel posts every switched-on feature; the rest are off.
+            from inverterscout.extensions import user_features as extension_features
+            from inverterscout.settings.user_features import set_enabled
+
+            known = {feature.key for feature in extension_features()}
+            wanted = {str(value) for value in data.getall("feature", [])}
+            if chat_id not in active_subscriber_mgr.subscribers or not wanted <= known:
+                raise web.HTTPBadRequest(
+                    text=translate("web.feature_invalid", language=ui_language)
+                )
+            for key in sorted(known):
+                set_enabled(chat_id, key, key in wanted)
+            logger.info("Administrator updated user features")
+            raise web.HTTPFound(
+                "/admin?msg=" + translate("web.feature_saved", language=ui_language)
             )
 
         if action == "approve":
@@ -1535,12 +1573,15 @@ async def start_web_server(
             "timezone": stored_settings.get("timezone", "UTC"),
             "tuya_region": stored_settings.get("tuya_region", "eu"),
         }
+        from inverterscout.settings.forecast import load_params
+
         return {
             "title": translate("settings.title"),
             "active_page": "/settings",
             "nav_links": NAV_LINKS,
             "msg": request.query.get("msg", ""),
             "settings": public_settings,
+            "forecast": load_params(),
             "languages": SUPPORTED_LANGUAGES,
             "timezones": IANA_TIMEZONES,
             "tuya_regions": SUPPORTED_TUYA_CLOUD_REGIONS,
@@ -1563,6 +1604,22 @@ async def start_web_server(
         """Replace encrypted settings without ever rendering existing secrets."""
         data = await request.post()
         action = str(data.get("action", ""))
+        if action == "forecast":
+            # Stored in its own record (runtime.forecast); applies immediately.
+            from inverterscout.settings.forecast import save_params
+
+            try:
+                save_params(
+                    {
+                        "floor_soc": str(data.get("floor_soc", "")).strip(),
+                        "house_rate_pct_h": str(data.get("house_rate_pct_h", "")).strip(),
+                        "alert_low_soc": str(data.get("alert_low_soc", "")).strip(),
+                        "alert_critical_soc": str(data.get("alert_critical_soc", "")).strip(),
+                    }
+                )
+            except (TypeError, ValueError):
+                raise web.HTTPBadRequest(text=translate("web.settings_invalid_forecast"))
+            raise web.HTTPFound("/settings?msg=" + translate("settings.saved"))
         settings = active_settings_loader()
         if action == "general":
             language = str(data.get("language", ""))
@@ -1673,6 +1730,44 @@ async def start_web_server(
     app.router.add_get("/admin/stream", web_admin_stream)
     app.router.add_get("/settings", web_settings)
     app.router.add_post("/settings", web_settings_action)
+
+    # Pages contributed by optional extensions (see inverterscout.extensions).
+    from inverterscout.extensions import web_pages as extension_web_pages
+
+    def extension_page_handler(page):
+        async def handler(request: web.Request) -> web.Response:
+            try:
+                body = page.render(ui_language)
+                if asyncio.iscoroutine(body) or isinstance(body, asyncio.Future):
+                    body = await body
+            except Exception as exc:  # noqa: BLE001 - a broken extension must not 500 the UI
+                logger.warning("Extension page %s failed: %s", page.slug, type(exc).__name__)
+                body = '<p class="muted">—</p>'
+            return aiohttp_jinja2.render_template(
+                "extension_page.html",
+                request,
+                {
+                    "title": page.label(ui_language),
+                    "active_page": page.href,
+                    "nav_links": NAV_LINKS,
+                    "page_html": str(body),
+                    "page_css": page.css_href,
+                },
+            )
+
+        return handler
+
+    def extension_css_handler(page):
+        async def handler(request: web.Request) -> web.Response:
+            return web.Response(text=page.css, content_type="text/css")
+
+        return handler
+
+    env.globals["extension_pages"] = extension_web_pages()
+    for page in extension_web_pages():
+        app.router.add_get(page.href, extension_page_handler(page))
+        if page.css:
+            app.router.add_get(page.css_href, extension_css_handler(page))
     if start_site:
         runner = web.AppRunner(app)
         await runner.setup()

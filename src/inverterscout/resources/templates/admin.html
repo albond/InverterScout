@@ -8,6 +8,38 @@
   <button type="submit" class="{{ variant }}">{{ icon(icon_name) }}<span>{{ label }}</span></button>
 </form>
 {%- endmacro %}
+{% macro feature_panel(user) -%}
+{% set on = user.features | selectattr('enabled') | list | length %}
+<button type="button" class="secondary feature-open" popovertarget="features-{{ user.chat_id }}">{{ icon('plug') }}<span>{{ t('access.features') }} · {{ t('access.features_count', on=on, total=user.features | length) }}</span></button>
+<div class="feature-panel" id="features-{{ user.chat_id }}" popover>
+  <form method="post" action="/admin">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="chat_id" value="{{ user.chat_id }}">
+    <input type="hidden" name="action" value="features">
+    <div class="feature-panel-head">
+      <h3>{{ t('access.features') }}</h3>
+      <p>{{ user.display_name }} <bdi dir="ltr">{{ user.username }}</bdi></p>
+    </div>
+    <div class="breaker-rail">
+      {% for feature in user.features %}
+      <label class="breaker">
+        <input type="checkbox" name="feature" value="{{ feature.key }}" {% if feature.enabled %}checked{% endif %}>
+        <span class="breaker-module" aria-hidden="true">
+          <span class="breaker-mark breaker-mark-on">I</span>
+          <span class="breaker-slot"><span class="breaker-lever"></span></span>
+          <span class="breaker-mark breaker-mark-off">O</span>
+        </span>
+        <span class="breaker-label">{{ feature.label }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    <div class="feature-panel-actions">
+      <button type="button" class="secondary" popovertarget="features-{{ user.chat_id }}" popovertargetaction="hide">{{ t('common.cancel') }}</button>
+      <button type="submit">{{ icon('check') }}<span>{{ t('common.save') }}</span></button>
+    </div>
+  </form>
+</div>
+{%- endmacro %}
 {% macro person(user) -%}
 <div class="person-cell">
   <span class="person-avatar">{{ user.initial }}</span>
@@ -69,10 +101,10 @@
   {% if active_users %}
   <div class="table-wrap responsive-table access-table">
     <table>
-      <thead><tr><th>{{ t('devices.name') }}</th><th>{{ t('access.identity') }}</th><th>{{ t('access.status') }}</th><th></th></tr></thead>
+      <thead><tr><th>{{ t('devices.name') }}</th><th>{{ t('access.identity') }}</th><th>{{ t('access.status') }}</th>{% if user_features %}<th>{{ t('access.features') }}</th>{% endif %}<th></th></tr></thead>
       <tbody>
       {% for user in active_users %}
-      <tr data-user-row data-user-id="{{ user.chat_id }}"><td data-label="{{ t('devices.name') }}">{{ person(user) }}</td><td data-label="{{ t('access.identity') }}"><code class="identity-chip"><bdi dir="ltr">{{ user.chat_id }}</bdi></code></td><td data-label="{{ t('access.status') }}"><span class="access-status approved"><i></i>{{ t('access.status_approved') }}</span></td><td class="actions-cell">{{ action_form(user.chat_id, 'block', t('access.block'), 'danger', 'user-block') }}</td></tr>
+      <tr data-user-row data-user-id="{{ user.chat_id }}"><td data-label="{{ t('devices.name') }}">{{ person(user) }}</td><td data-label="{{ t('access.identity') }}"><code class="identity-chip"><bdi dir="ltr">{{ user.chat_id }}</bdi></code></td><td data-label="{{ t('access.status') }}"><span class="access-status approved"><i></i>{{ t('access.status_approved') }}</span></td>{% if user_features %}<td data-label="{{ t('access.features') }}">{{ feature_panel(user) }}</td>{% endif %}<td class="actions-cell">{{ action_form(user.chat_id, 'block', t('access.block'), 'danger', 'user-block') }}</td></tr>
       {% endfor %}
       </tbody>
     </table>

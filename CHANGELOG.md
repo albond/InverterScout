@@ -6,6 +6,16 @@ All notable changes to InverterScout are documented in this file. The format fol
 
 ## [Unreleased]
 
+### Added
+
+- Extension host: optional add-ons loaded from `INVERTERSCOUT_EXTENSIONS_DIR` can add Telegram buttons, battery-message blocks, background tasks, Web UI pages, and per-user notification switches on the admin page.
+- Extra interface languages from a mounted directory (`INVERTERSCOUT_LOCALES_DIR`) without rebuilding the image.
+
+### Fixed
+
+- Battery runtime forecast: the estimate now blends the real charge drop since grid loss with the learned house discharge rate.
+- Tapo devices showing as offline: `tapo` is kept below 0.9, which removed the client call the driver uses.
+
 ## [0.1.0] - 2026-08-09
 
 ### Added

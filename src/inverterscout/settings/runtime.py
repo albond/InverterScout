@@ -117,34 +117,39 @@ def estimate_battery_runtime(
     pre_gen_soc: int = 0,
     pre_gen_time: float = 0,
     language: str | None = None,
+    soc_at_grid_lost: int = 0,
+    params: dict | None = None,
 ) -> dict | None:
-    """Estimate remaining battery time from observed discharge since grid loss."""
+    """Estimate remaining battery time until the inverter cut-off SOC.
+
+    See ``inverterscout.settings.forecast`` for the model. ``soc_at_grid_lost`` is the
+    SOC when the grid was lost (0 = unknown); ``params`` defaults to the stored ones.
+    While a generator runs, the rate of the battery-only period before it started is
+    used, as if the generator stopped now.
+    """
+    from inverterscout.settings.forecast import discharge_rate, load_params
+
+    params = params if params is not None else load_params()
+    floor = int(params.get("floor_soc", 10))
     now = datetime.now()
     now_timestamp = now.timestamp()
 
-    if grid_lost_time <= 0 or soc >= 100 or soc <= 10:
+    if grid_lost_time <= 0 or soc <= floor:
         return None
 
     if generator_on:
-        if pre_gen_soc <= 0 or pre_gen_soc >= 100 or pre_gen_time <= grid_lost_time:
+        if pre_gen_soc <= 0 or pre_gen_time <= grid_lost_time:
             return None
-        baseline_elapsed = pre_gen_time - grid_lost_time
-        if baseline_elapsed < 120:
-            return None
-        baseline_discharged = 100 - pre_gen_soc
-        if baseline_discharged <= 0:
-            return None
-        rate = baseline_discharged / baseline_elapsed
+        rate = discharge_rate(
+            pre_gen_soc, soc_at_grid_lost, (pre_gen_time - grid_lost_time) / 3600, params
+        )
     else:
-        elapsed = now_timestamp - grid_lost_time
-        if elapsed < 120:
-            return None
-        discharged = 100 - soc
-        if discharged <= 0:
-            return None
-        rate = discharged / elapsed
+        rate = discharge_rate(soc, soc_at_grid_lost, (now_timestamp - grid_lost_time) / 3600, params)
 
-    remaining_seconds = int((soc - 10) / rate)
+    if not rate or rate <= 0:
+        return None
+
+    remaining_seconds = int((soc - floor) / rate * 3600)
     depletion = datetime.fromtimestamp(now_timestamp + remaining_seconds)
     day_delta = (depletion.date() - now.date()).days
     depletion_time = depletion.strftime("%H:%M")

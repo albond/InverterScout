@@ -623,3 +623,195 @@ async def test_showcase_add_device_and_settings_never_use_real_backends(showcase
     assert settings_response.status == 302
     assert settings.values["language"] == "de"
     assert settings.values["timezone"] == "Europe/Berlin"
+
+
+@pytest.mark.asyncio
+async def test_forecast_settings_render_and_save(client, monkeypatch):
+    from inverterscout.settings import forecast
+
+    forecast._store().delete(forecast.RECORD)
+    saved_app_settings = []
+    monkeypatch.setattr(web_server, "save_settings", lambda value: saved_app_settings.append(value))
+    try:
+        body = await (await client.get("/settings")).text()
+        assert 'name="floor_soc"' in body
+        assert 'name="house_rate_pct_h"' in body
+
+        csrf_token = aiohttp_jinja2.get_env(client.app).globals["csrf_token"]
+        response = await client.post(
+            "/settings",
+            data={
+                "csrf_token": csrf_token,
+                "action": "forecast",
+                "floor_soc": "13",
+                "house_rate_pct_h": "5.66",
+                "alert_low_soc": "30",
+                "alert_critical_soc": "15",
+            },
+            allow_redirects=False,
+        )
+        assert response.status == 302
+        params = forecast.load_params()
+        assert params["floor_soc"] == 13
+        assert params["house_rate_pct_h"] == pytest.approx(5.66)
+        assert saved_app_settings == []  # the main settings record is not rewritten
+
+        body = await (await client.get("/settings")).text()
+        assert 'value="13"' in body
+        assert 'value="5.66"' in body
+    finally:
+        forecast._store().delete(forecast.RECORD)
+
+
+@pytest.mark.asyncio
+async def test_forecast_settings_reject_invalid_values(client):
+    from inverterscout.settings import forecast
+
+    forecast._store().delete(forecast.RECORD)
+    csrf_token = aiohttp_jinja2.get_env(client.app).globals["csrf_token"]
+    try:
+        for bad in (
+            {"floor_soc": "80"},
+            {"house_rate_pct_h": "abc"},
+            {"alert_low_soc": "15", "alert_critical_soc": "30"},
+        ):
+            data = {
+                "csrf_token": csrf_token,
+                "action": "forecast",
+                "floor_soc": "13",
+                "house_rate_pct_h": "",
+                "alert_low_soc": "30",
+                "alert_critical_soc": "15",
+                **bad,
+            }
+            response = await client.post("/settings", data=data, allow_redirects=False)
+            assert response.status == 400, bad
+        assert forecast.load_params() == forecast.DEFAULTS
+    finally:
+        forecast._store().delete(forecast.RECORD)
+
+
+@pytest.mark.asyncio
+async def test_extension_page_is_served_with_nav_link_and_css(monkeypatch):
+    from inverterscout import extensions
+
+    page = extensions.WebPageSpec(
+        slug="demo",
+        label=lambda lang: "Demo page",
+        render=lambda lang: '<section class="panel"><h1>Hello</h1></section>',
+        icon="clock",
+        css=".demo{color:red}",
+    )
+    broken = extensions.WebPageSpec(
+        slug="broken", label=lambda lang: "Broken", render=lambda lang: 1 / 0
+    )
+    monkeypatch.setattr(extensions, "web_pages", lambda: [page, broken])
+
+    event_bus = MagicMock()
+    event_bus.request = AsyncMock(
+        return_value=status_response(FakeInverterData(), FakeGridState(), FakeGeneratorState())
+    )
+    device_manager = MagicMock()
+    device_manager.devices = {}
+    device_manager.list_devices.return_value = []
+    device_manager.get_log.return_value = []
+    monkeypatch.setattr(web_server, "_test_tcp_connect", lambda *args: "OK")
+    app = await web_server.start_web_server(
+        event_bus, MagicMock(), telegram_app=None, device_mgr=device_manager,
+        scenario_engine=MagicMock(), start_site=False,
+    )
+    client = TestClient(TestServer(app))
+    await client.start_server()
+    try:
+        response = await client.get("/ext/demo")
+        body = await response.text()
+        assert response.status == 200
+        assert "<h1>Hello</h1>" in body
+        assert 'href="/ext/demo.css"' in body
+        assert 'aria-current="page"' in body
+
+        css = await client.get("/ext/demo.css")
+        assert css.status == 200
+        assert css.content_type == "text/css"
+        assert ".demo{color:red}" in await css.text()
+
+        home = await (await client.get("/")).text()
+        assert 'href="/ext/demo"' in home and "Demo page" in home
+
+        failed = await client.get("/ext/broken")
+        assert failed.status == 200  # a broken extension never breaks the UI
+    finally:
+        await client.close()
+
+
+@pytest.mark.asyncio
+async def test_admin_feature_column_absent_without_extensions(client):
+    body = await (await client.get("/admin")).text()
+    assert "feature-open" not in body
+    assert "breaker" not in body
+
+
+@pytest.mark.asyncio
+async def test_admin_feature_switches(monkeypatch):
+    from inverterscout import extensions
+    from inverterscout.settings import user_features as store
+
+    store._store().delete(store.RECORD)
+    monkeypatch.setattr(
+        extensions,
+        "user_features",
+        lambda: [extensions.FeatureSpec("demo.alerts", lambda lang: "Schedule news")],
+    )
+    subscribers = ShowcaseSubscriberManager()
+    event_bus = MagicMock()
+    event_bus.request = AsyncMock(
+        return_value=status_response(FakeInverterData(), FakeGridState(), FakeGeneratorState())
+    )
+    device_manager = MagicMock()
+    device_manager.devices = {}
+    device_manager.list_devices.return_value = []
+    device_manager.get_log.return_value = []
+    monkeypatch.setattr(web_server, "_test_tcp_connect", lambda *args: "OK")
+    state_manager = MagicMock()
+    state_manager.grid = FakeGridState()
+    app = await web_server.start_web_server(
+        event_bus, state_manager, telegram_app=None, device_mgr=device_manager,
+        scenario_engine=MagicMock(), start_site=False, subscriber_mgr=subscribers,
+    )
+    client = TestClient(TestServer(app))
+    await client.start_server()
+    try:
+        active = sorted(subscribers.subscribers)
+        assert active, "showcase has approved users"
+        chat_id = active[0]
+        checked = 'name="feature" value="demo.alerts" checked'
+        body = await (await client.get("/admin")).text()
+        assert body.count(checked) == len(active)  # on by default
+        assert body.count('class="secondary feature-open"') == len(active)
+        assert body.count("popover>") == len(active)  # one breaker panel per user
+        assert "Schedule news" in body
+        assert "1 of 1" in body
+        heads = body.split("<thead>")
+        assert "Features" not in heads[1] and "Features" in heads[2]  # active table only
+
+        csrf_token = aiohttp_jinja2.get_env(client.app).globals["csrf_token"]
+        form = {"csrf_token": csrf_token, "action": "features", "chat_id": str(chat_id)}
+        response = await client.post("/admin", data=form, allow_redirects=False)  # all off
+        assert response.status == 302
+        assert store.is_enabled(chat_id, "demo.alerts") is False
+        body = await (await client.get("/admin")).text()
+        assert body.count(checked) == len(active) - 1
+        assert "0 of 1" in body
+
+        on = {**form, "feature": "demo.alerts"}
+        assert (await client.post("/admin", data=on, allow_redirects=False)).status == 302
+        assert store.is_enabled(chat_id, "demo.alerts") is True
+
+        bad = await client.post("/admin", data={**form, "feature": "nope.x"}, allow_redirects=False)
+        assert bad.status == 400
+        stranger = await client.post("/admin", data={**on, "chat_id": "999999999"},
+                                     allow_redirects=False)
+        assert stranger.status == 400
+    finally:
+        await client.close()
+        store._store().delete(store.RECORD)

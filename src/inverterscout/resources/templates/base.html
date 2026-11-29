@@ -23,13 +23,21 @@
         <ul class="nav-list">
           {% for href, label_key in nav_links %}
           <li>
-            <a class="nav-link" href="{{ href }}" {% if active_page == href %}aria-current="page"{% endif %}>
+            <a class="nav-link" href="{{ href }}" title="{{ t(label_key) }}" {% if active_page == href %}aria-current="page"{% endif %}>
               {% if href == '/' %}{{ icon('gauge', 'nav-icon') }}
               {% elif href == '/devices' %}{{ icon('devices', 'nav-icon') }}
               {% elif href == '/device-log' %}{{ icon('history', 'nav-icon') }}
               {% elif href == '/admin' %}{{ icon('users', 'nav-icon') }}
               {% else %}{{ icon('settings', 'nav-icon') }}{% endif %}
               <span class="nav-label">{{ t(label_key) }}</span>
+            </a>
+          </li>
+          {% endfor %}
+          {% for page in extension_pages | default([]) %}
+          <li>
+            <a class="nav-link" href="{{ page.href }}" title="{{ page.label(language_code) }}" {% if active_page == page.href %}aria-current="page"{% endif %}>
+              {{ icon(page.icon, 'nav-icon') }}
+              <span class="nav-label">{{ page.label(language_code) }}</span>
             </a>
           </li>
           {% endfor %}

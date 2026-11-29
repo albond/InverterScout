@@ -242,5 +242,18 @@
   "web.settings_tapo_required": "Tapo 자격 증명 필드가 모두 필요합니다.",
   "web.settings_tuya_required": "유효한 Tuya 자격 증명 및 지역이 필요합니다.",
   "web.invalid_tuya_protocol_version": "지원되는 Tuya 프로토콜 버전을 선택하세요",
-  "web.settings_unknown_action": "알 수 없는 설정 작업"
+  "web.settings_unknown_action": "알 수 없는 설정 작업",
+  "settings.forecast_title": "배터리 예측",
+  "settings.forecast_help": "정전 시 배터리가 얼마나 버틸지 예측합니다. 일반 소비량은 발전기 없이 끝난 정전마다 자동으로 학습됩니다.",
+  "settings.floor_soc": "인버터 차단 수준, %",
+  "settings.floor_soc_help": "인버터가 부하를 차단하는 배터리 잔량입니다.",
+  "settings.house_rate": "일반 소비량, 시간당 %",
+  "settings.house_rate_help": "정전 {count}회에서 학습했습니다. 비워 두면 처음부터 학습합니다.",
+  "settings.alert_low": "배터리 부족 알림, %",
+  "settings.alert_critical": "배터리 위험 알림, %",
+  "web.settings_invalid_forecast": "예측 값을 확인하세요: 차단 0–50%, 소비량 0.5–50 %/시간, 위험 알림은 부족 알림보다 낮아야 합니다.",
+  "access.features": "기능",
+  "web.feature_saved": "설정이 저장되었습니다",
+  "web.feature_invalid": "알 수 없는 사용자 또는 기능입니다",
+  "access.features_count": "{total}개 중 {on}개"
 }

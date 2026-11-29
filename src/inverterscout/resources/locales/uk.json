@@ -242,5 +242,18 @@
   "web.settings_tapo_required": "Обидва поля облікових даних Tapo є обов’язковими",
   "web.settings_tuya_required": "Потрібні дійсні облікові дані Tuya та регіон",
   "web.invalid_tuya_protocol_version": "Виберіть підтримувану версію протоколу Tuya",
-  "web.settings_unknown_action": "Невідома дія налаштувань"
+  "web.settings_unknown_action": "Невідома дія налаштувань",
+  "settings.forecast_title": "Прогноз батареї",
+  "settings.forecast_help": "Скільки протримається батарея під час відключення. Типове споживання вивчається автоматично після кожного відключення без генератора.",
+  "settings.floor_soc": "Рівень вимкнення інвертора, %",
+  "settings.floor_soc_help": "Заряд батареї, за якого інвертор вимикає навантаження.",
+  "settings.house_rate": "Типове споживання, % на годину",
+  "settings.house_rate_help": "Вивчено за відключеннями: {count}. Залиште порожнім, щоб вивчати з нуля.",
+  "settings.alert_low": "Попередження про низький заряд, %",
+  "settings.alert_critical": "Попередження про критичний заряд, %",
+  "web.settings_invalid_forecast": "Перевірте значення прогнозу батареї: вимкнення 0–50%, споживання 0,5–50 %/год, критичне попередження нижче за низьке.",
+  "access.features": "Функції",
+  "web.feature_saved": "Налаштування збережено",
+  "web.feature_invalid": "Невідомий користувач або функція",
+  "access.features_count": "{on} з {total}"
 }

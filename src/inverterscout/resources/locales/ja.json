@@ -242,5 +242,18 @@
   "web.settings_tapo_required": "両方の Tapo 資格情報フィールドが必要です",
   "web.settings_tuya_required": "有効な Tuya 資格情報とリージョンが必要です",
   "web.invalid_tuya_protocol_version": "対応しているTuyaプロトコルのバージョンを選択してください",
-  "web.settings_unknown_action": "不明な設定アクション"
+  "web.settings_unknown_action": "不明な設定アクション",
+  "settings.forecast_title": "バッテリー予測",
+  "settings.forecast_help": "停電時にバッテリーがどれくらい持つか。典型的な消費量は、発電機を使わなかった停電のたびに自動で学習されます。",
+  "settings.floor_soc": "インバーター停止レベル、%",
+  "settings.floor_soc_help": "インバーターが負荷を切り離すバッテリー残量。",
+  "settings.house_rate": "典型的な消費量、%/時",
+  "settings.house_rate_help": "{count}回の停電から学習しました。空欄にすると最初から学習します。",
+  "settings.alert_low": "バッテリー低下の警告、%",
+  "settings.alert_critical": "バッテリー危険の警告、%",
+  "web.settings_invalid_forecast": "予測の値を確認してください：停止 0〜50%、消費量 0.5〜50 %/時、危険の警告は低下の警告より低くします。",
+  "access.features": "機能",
+  "web.feature_saved": "設定を保存しました",
+  "web.feature_invalid": "不明なユーザーまたは機能です",
+  "access.features_count": "{total} 件中 {on} 件"
 }

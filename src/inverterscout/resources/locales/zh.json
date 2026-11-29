@@ -242,5 +242,18 @@
   "web.settings_tapo_required": "两个 Tapo 凭证字段都是必需的",
   "web.settings_tuya_required": "需要有效的 Tuya 凭据和区域",
   "web.invalid_tuya_protocol_version": "请选择支持的 Tuya 协议版本",
-  "web.settings_unknown_action": "未知设置操作"
+  "web.settings_unknown_action": "未知设置操作",
+  "settings.forecast_title": "电池预测",
+  "settings.forecast_help": "停电时电池能坚持多久。典型耗电量会在每次未使用发电机的停电后自动学习。",
+  "settings.floor_soc": "逆变器关断电量，%",
+  "settings.floor_soc_help": "逆变器切断负载时的电池电量。",
+  "settings.house_rate": "典型耗电量，每小时 %",
+  "settings.house_rate_help": "已从 {count} 次停电中学习。留空则从头学习。",
+  "settings.alert_low": "电池电量低提醒，%",
+  "settings.alert_critical": "电池电量严重不足提醒，%",
+  "web.settings_invalid_forecast": "请检查电池预测数值：关断 0–50%，耗电量 0.5–50 %/小时，严重提醒须低于电量低提醒。",
+  "access.features": "功能",
+  "web.feature_saved": "设置已保存",
+  "web.feature_invalid": "未知的用户或功能",
+  "access.features_count": "{on}/{total}"
 }

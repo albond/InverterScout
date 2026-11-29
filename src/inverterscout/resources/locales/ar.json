@@ -242,5 +242,18 @@
   "web.settings_tapo_required": "كلا حقلي بيانات اعتماد Tapo مطلوبان",
   "web.settings_tuya_required": "مطلوبة بيانات اعتماد Tuya الصالحة والمنطقة",
   "web.invalid_tuya_protocol_version": "اختر إصدارًا مدعومًا من بروتوكول Tuya",
-  "web.settings_unknown_action": "إجراء إعدادات غير معروف"
+  "web.settings_unknown_action": "إجراء إعدادات غير معروف",
+  "settings.forecast_title": "توقع البطارية",
+  "settings.forecast_help": "كم ستصمد البطارية أثناء انقطاع الكهرباء. يتم تعلم الاستهلاك المعتاد تلقائيًا بعد كل انقطاع بدون مولد.",
+  "settings.floor_soc": "مستوى فصل العاكس، %",
+  "settings.floor_soc_help": "مستوى البطارية الذي يفصل عنده العاكس الأحمال.",
+  "settings.house_rate": "الاستهلاك المعتاد، % في الساعة",
+  "settings.house_rate_help": "تم التعلم من {count} انقطاع. اتركه فارغًا للتعلم من البداية.",
+  "settings.alert_low": "تنبيه انخفاض البطارية عند، %",
+  "settings.alert_critical": "تنبيه البطارية الحرج عند، %",
+  "web.settings_invalid_forecast": "تحقق من قيم توقع البطارية: الفصل 0–50%، الاستهلاك 0.5–50 %/ساعة، ويجب أن يكون التنبيه الحرج أقل من تنبيه الانخفاض.",
+  "access.features": "الميزات",
+  "web.feature_saved": "تم حفظ الإعداد",
+  "web.feature_invalid": "مستخدم أو ميزة غير معروفة",
+  "access.features_count": "{on} من {total}"
 }

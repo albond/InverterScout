@@ -242,5 +242,18 @@
   "web.settings_tapo_required": "Both Tapo credential fields are required",
   "web.settings_tuya_required": "Valid Tuya credentials and region are required",
   "web.invalid_tuya_protocol_version": "Select a supported Tuya protocol version",
-  "web.settings_unknown_action": "Unknown settings action"
+  "web.settings_unknown_action": "Unknown settings action",
+  "settings.forecast_title": "Battery forecast",
+  "settings.forecast_help": "How long the battery lasts during an outage. The typical consumption is learned automatically after every outage without a generator.",
+  "settings.floor_soc": "Inverter cut-off level, %",
+  "settings.floor_soc_help": "Battery level at which the inverter switches the load off.",
+  "settings.house_rate": "Typical consumption, % per hour",
+  "settings.house_rate_help": "Learned from {count} outage(s). Leave empty to learn from scratch.",
+  "settings.alert_low": "Low battery alert at, %",
+  "settings.alert_critical": "Critical battery alert at, %",
+  "web.settings_invalid_forecast": "Check the battery forecast values: cut-off 0–50%, consumption 0.5–50 %/h, the critical alert below the low alert.",
+  "access.features": "Features",
+  "web.feature_saved": "Setting saved",
+  "web.feature_invalid": "Unknown user or feature",
+  "access.features_count": "{on} of {total}"
 }

@@ -751,6 +751,162 @@
     font-size: 0.82rem;
   }
 
+  /* Per-user extension features on the access page: a button opens a popover panel
+     styled as an apartment breaker panel (one breaker per feature). */
+  button.feature-open {
+    min-height: 38px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .feature-panel {
+    width: min(440px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    margin: auto;
+    overflow: auto;
+    padding: 22px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--panel-solid);
+    box-shadow: var(--shadow-md);
+    color: var(--text);
+  }
+
+  .feature-panel::backdrop {
+    background: rgba(14, 12, 10, 0.55);
+  }
+
+  .feature-panel-head h3 {
+    margin: 0;
+    color: var(--text-strong);
+    font-size: 1.15rem;
+  }
+
+  .feature-panel-head p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .breaker-rail {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 18px 0 20px;
+    padding: 18px 14px 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--page-deep);
+  }
+
+  /* The DIN rail the breakers snap onto. */
+  .breaker-rail::before {
+    position: absolute;
+    top: 52px;
+    inset-inline: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--border-strong);
+    content: "";
+  }
+
+  .breaker {
+    position: relative;
+    display: grid;
+    width: 7.5rem;
+    justify-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  .breaker input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  .breaker-module {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    width: 3.4rem;
+    justify-items: center;
+    gap: 4px;
+    padding: 6px 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--panel-raised);
+    box-shadow: inset 0 1px 0 var(--highlight), 0 4px 10px rgba(0, 0, 0, 0.15);
+  }
+
+  .breaker-mark {
+    color: var(--faint);
+    font-size: 0.7rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .breaker-slot {
+    position: relative;
+    width: 1.6rem;
+    height: 3rem;
+    border-radius: 6px;
+    background: var(--page-deep);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
+  }
+
+  .breaker-lever {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    left: 3px;
+    height: 1.35rem;
+    border-radius: 4px;
+    background: var(--muted);
+    box-shadow: inset 0 1px 0 var(--highlight);
+    transition: transform 260ms var(--ease-spring), background 200ms ease;
+  }
+
+  .breaker input:checked + .breaker-module .breaker-lever {
+    background: var(--positive);
+    transform: translateY(calc(1.35rem + 6px - 3rem));
+  }
+
+  .breaker input:checked + .breaker-module .breaker-mark-on {
+    color: var(--positive);
+  }
+
+  .breaker input:not(:checked) + .breaker-module .breaker-mark-off {
+    color: var(--danger);
+  }
+
+  .breaker input:focus-visible + .breaker-module {
+    box-shadow: var(--focus);
+  }
+
+  .breaker-label {
+    color: var(--text);
+    font-size: 0.82rem;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  .feature-panel-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .breaker-lever {
+      transition: none;
+    }
+  }
+
   label {
     display: block;
     color: var(--text-strong);
@@ -2114,6 +2270,24 @@
     }
   }
 
+  /* More than five top-bar items (extension pages) do not fit with labels on mid widths:
+     keep the label of the current page, show the others as icons (label stays readable
+     for screen readers and as a tooltip). */
+  @media (min-width: 781px) and (max-width: 1100px) {
+    .nav-list:has(> li:nth-child(6)) .nav-link:not([aria-current="page"]) {
+      padding-inline: 11px;
+    }
+
+    .nav-list:has(> li:nth-child(6)) .nav-link:not([aria-current="page"]) .nav-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
+
   @media (min-width: 601px) and (max-width: 900px) {
     .device-grid:not(.is-balanced-four) > .device-card:last-child:nth-child(odd) {
       width: calc(50% - 8px);
@@ -2163,7 +2337,9 @@
 
     .nav-list {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      /* Any number of items (extensions may add pages) shares the bar evenly. */
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
       gap: 3px;
     }
 

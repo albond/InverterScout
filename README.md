@@ -236,6 +236,21 @@ The setup wizard and interface support:
 
 Locale catalogs live in `src/inverterscout/resources/locales/<language>.json`. To add a language, copy `en.json`, translate every value without changing its key, and register the language in `src/inverterscout/settings/i18n.py`. Catalog validation reports missing keys and changed placeholders.
 
+Extra languages can also be added without rebuilding the image: mount a directory of `<code>.json` catalogs and point `INVERTERSCOUT_LOCALES_DIR` at it. See [Additional languages](docs/DEPLOYMENT.md#additional-languages).
+
+## Extensions
+
+InverterScout can load optional add-ons at startup. Mount a directory of extensions into the container and point `INVERTERSCOUT_EXTENSIONS_DIR` at it. Each extension is a Python module (`name.py`) or package (`name/__init__.py`) that defines `register(ctx)`. Through `ctx` an extension can:
+
+- observe inverter events and state;
+- add a button to the Telegram keyboard and a block to the battery message;
+- run a background task;
+- add a page to the Web UI at `/ext/<slug>`;
+- send Telegram messages, including per-user notifications that each approved user can switch on or off on the admin page;
+- keep its own settings in the encrypted store.
+
+A failing extension is logged and skipped; it never stops the application. When the variable is unset, nothing loads and InverterScout behaves as before. The full interface is documented in `src/inverterscout/extensions.py`.
+
 ## Backup and recovery
 
 Compose stores persistent data in the `inverterscout_inverterscout_data` Docker volume. Back up both of these files from that volume:

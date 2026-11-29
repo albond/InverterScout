@@ -1,12 +1,56 @@
 """Locale catalog contract tests."""
 
+import json
+
+import pytest
+
+from inverterscout.settings import i18n
 from inverterscout.settings.i18n import (
     SUPPORTED_LANGUAGES,
+    register_extra_locales,
     text_direction,
     translate,
     validate_catalog_placeholders,
     validate_catalogs,
 )
+
+
+@pytest.fixture
+def extra_locales(tmp_path):
+    yield tmp_path
+    for code in list(i18n._extra_catalog_paths):
+        i18n._extra_catalog_paths.pop(code)
+        SUPPORTED_LANGUAGES.pop(code, None)
+    i18n._load_catalog.cache_clear()
+
+
+def test_extra_locale_directory_adds_a_language_with_english_fallback(extra_locales):
+    catalog = {"_meta": {"name": "Testish", "direction": "rtl"}, "nav.status": "Statusz"}
+    (extra_locales / "xx.json").write_text(json.dumps(catalog), encoding="utf-8")
+
+    assert register_extra_locales(extra_locales) == ["xx"]
+    assert SUPPORTED_LANGUAGES["xx"] == {"name": "Testish", "direction": "rtl"}
+    assert text_direction("xx") == "rtl"
+    assert translate("nav.status", language="xx") == "Statusz"
+    assert translate("telegram.button_help", language="xx") == translate(
+        "telegram.button_help", language="en"
+    )
+    assert "_meta" not in i18n._load_catalog("xx")
+
+
+def test_extra_locales_cannot_replace_built_ins_or_use_invalid_codes(extra_locales):
+    (extra_locales / "en.json").write_text(json.dumps({"nav.status": "X"}), encoding="utf-8")
+    (extra_locales / "Bad_Code.json").write_text("{}", encoding="utf-8")
+    (extra_locales / "yy.json").write_text("not json", encoding="utf-8")
+
+    assert register_extra_locales(extra_locales) == []
+    assert translate("nav.status", language="en") != "X"
+    assert "yy" not in SUPPORTED_LANGUAGES
+
+
+def test_missing_extra_locale_directory_is_ignored(tmp_path):
+    assert register_extra_locales(tmp_path / "missing") == []
+    assert register_extra_locales(None) == []
 
 
 def test_all_supported_catalogs_have_the_english_keys():

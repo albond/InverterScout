@@ -112,6 +112,10 @@ class GridState:
     # last SOC and time measured while no_grid + gen_off.
     pre_gen_soc: int = 0
     pre_gen_time: float = 0
+    # SOC when the grid was lost (0 = unknown) and whether a generator ran during
+    # this outage; used by the runtime forecast and to learn the house rate.
+    soc_at_grid_lost: int = 0
+    gen_during_outage: bool = False
 
 
 @dataclass
@@ -156,6 +160,10 @@ class StateManager:
         self.house = HouseState()
         self.last_data: InverterData | None = None
         self.last_data_time: float = 0
+        # One row per reading for forecast models (see core/history.py).
+        from inverterscout.core.history import PollHistory
+
+        self.history = PollHistory()
         self._low_battery_notified: bool = False
         self._critical_battery_notified: bool = False
         # First reading: silently establishing a state without events
@@ -189,6 +197,7 @@ class StateManager:
         """Apply one inverter reading and emit state-transition events."""
         self.last_data = data
         self.last_data_time = time.time()
+        self.history.record(data, self.last_data_time)
 
         if not self._initialized:
             # Establish the initial state without emitting transition events.
@@ -256,6 +265,8 @@ class StateManager:
             # Preserve the first abnormal-grid timestamp for accurate outage duration.
             if old_status == "grid_ok" or self.grid.grid_lost_time <= 0:
                 self.grid.grid_lost_time = now
+                self.grid.soc_at_grid_lost = data.soc
+                self.grid.gen_during_outage = bool(data.generator_on)
             self._low_battery_notified = False
             self._critical_battery_notified = False
             await self.event_bus.emit(
@@ -281,6 +292,9 @@ class StateManager:
             outage_seconds = (
                 int(now - self.grid.grid_lost_time) if self.grid.grid_lost_time > 0 else 0
             )
+            self._learn_house_rate(data.soc, outage_seconds)
+            self.grid.soc_at_grid_lost = 0
+            self.grid.gen_during_outage = False
             await self.event_bus.emit(
                 Event(
                     type="grid_restored",
@@ -297,6 +311,8 @@ class StateManager:
         # grid_ok -> grid_low_voltage
         elif old_status == "grid_ok" and new_status == "grid_low_voltage":
             self.grid.grid_lost_time = now
+            self.grid.soc_at_grid_lost = data.soc
+            self.grid.gen_during_outage = bool(data.generator_on)
             self._low_battery_notified = False
             self._critical_battery_notified = False
             await self.event_bus.emit(
@@ -347,6 +363,8 @@ class StateManager:
 
         if new_status == "gen_on":
             self.generator.gen_started_time = now
+            if self.grid.status != "grid_ok":
+                self.grid.gen_during_outage = True
             await self.event_bus.emit(
                 Event(
                     type="generator_started",
@@ -446,14 +464,41 @@ class StateManager:
             self.grid.pre_gen_soc = data.soc
             self.grid.pre_gen_time = self.last_data_time
 
+    def _learn_house_rate(self, soc_end: int, outage_seconds: int) -> None:
+        """Update the learned typical discharge rate from the outage that just ended."""
+        try:
+            from inverterscout.settings.forecast import learn_from_outage
+
+            learn_from_outage(
+                self.grid.soc_at_grid_lost,
+                soc_end,
+                outage_seconds / 3600,
+                self.grid.gen_during_outage,
+            )
+        except Exception as exc:  # noqa: BLE001 - learning must never break the state machine
+            logger.warning("Learning the house discharge rate failed: %s", type(exc).__name__)
+
+    @staticmethod
+    def _alert_thresholds() -> tuple[int, int]:
+        """(low, critical) battery alert thresholds from the forecast parameters."""
+        try:
+            from inverterscout.settings.forecast import load_params
+
+            params = load_params()
+            return int(params["alert_low_soc"]), int(params["alert_critical_soc"])
+        except Exception as exc:  # noqa: BLE001 - fall back to the classic thresholds
+            logger.warning("Reading battery alert thresholds failed: %s", type(exc).__name__)
+            return 30, 15
+
     async def _check_battery_alerts(self, data: InverterData) -> None:
         """Emit each battery threshold alert once per grid outage."""
         if not data.on_battery:
             return
 
         now = time.time()
+        low_soc, critical_soc = self._alert_thresholds()
 
-        if data.soc <= 15 and not self._critical_battery_notified:
+        if data.soc <= critical_soc and not self._critical_battery_notified:
             self._critical_battery_notified = True
             await self.event_bus.emit(
                 Event(
@@ -466,10 +511,11 @@ class StateManager:
                         "generator_on": data.generator_on,
                         "pre_gen_soc": self.grid.pre_gen_soc,
                         "pre_gen_time": self.grid.pre_gen_time,
+                        "soc_at_grid_lost": self.grid.soc_at_grid_lost,
                     },
                 )
             )
-        elif data.soc <= 30 and not self._low_battery_notified:
+        elif data.soc <= low_soc and not self._low_battery_notified:
             self._low_battery_notified = True
             await self.event_bus.emit(
                 Event(
@@ -482,6 +528,7 @@ class StateManager:
                         "generator_on": data.generator_on,
                         "pre_gen_soc": self.grid.pre_gen_soc,
                         "pre_gen_time": self.grid.pre_gen_time,
+                        "soc_at_grid_lost": self.grid.soc_at_grid_lost,
                     },
                 )
             )
@@ -503,6 +550,8 @@ class StateManager:
             self.grid.frequency = state.get("grid_frequency", 0)
             self.grid.pre_gen_soc = state.get("pre_gen_soc", 0)
             self.grid.pre_gen_time = state.get("pre_gen_time", 0)
+            self.grid.soc_at_grid_lost = int(state.get("soc_at_grid_lost", 0) or 0)
+            self.grid.gen_during_outage = bool(state.get("gen_during_outage", False))
             # Battery
             self._low_battery_notified = state.get("low_battery_notified", False)
             self._critical_battery_notified = state.get("critical_battery_notified", False)
@@ -546,6 +595,8 @@ class StateManager:
             "grid_restored_time": self.grid.grid_restored_time,
             "pre_gen_soc": self.grid.pre_gen_soc,
             "pre_gen_time": self.grid.pre_gen_time,
+            "soc_at_grid_lost": self.grid.soc_at_grid_lost,
+            "gen_during_outage": self.grid.gen_during_outage,
             "low_battery_notified": self._low_battery_notified,
             "critical_battery_notified": self._critical_battery_notified,
             # Generator

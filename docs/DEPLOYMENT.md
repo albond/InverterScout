@@ -84,6 +84,10 @@ If Telegram is enabled, create a private bot with `@BotFather`, enter the token,
 
 Tapo and Tuya are configured after first run. Tuya requires a Smart Home project and authorized app-account link on Tuya Developer Cloud; a Tuya Smart or Smart Life login cannot be entered directly. Follow the [device connection guide](DEVICE_SETUP.md) before adding either provider.
 
+## Additional languages
+
+Extra interface languages can be added without changing the image. Mount a directory with `<code>.json` catalogs (same keys as `src/inverterscout/resources/locales/en.json`) and point `INVERTERSCOUT_LOCALES_DIR` at it. A catalog may include `"_meta": {"name": "Display name", "direction": "ltr"}`; missing keys fall back to English. Built-in languages cannot be replaced. The new language appears in the wizard and on the settings page after a restart.
+
 ## Common failures
 
 ### Docker command not found

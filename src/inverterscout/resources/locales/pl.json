@@ -242,5 +242,18 @@
   "web.settings_tapo_required": "Wymagane są oba pola danych uwierzytelniających Tapo",
   "web.settings_tuya_required": "Wymagane są ważne dane uwierzytelniające Tuya i region",
   "web.invalid_tuya_protocol_version": "Wybierz obsługiwaną wersję protokołu Tuya",
-  "web.settings_unknown_action": "Nieznana akcja ustawień"
+  "web.settings_unknown_action": "Nieznana akcja ustawień",
+  "settings.forecast_title": "Prognoza baterii",
+  "settings.forecast_help": "Jak długo bateria wytrzyma podczas przerwy w dostawie prądu. Typowe zużycie jest uczone automatycznie po każdej przerwie bez generatora.",
+  "settings.floor_soc": "Próg wyłączenia falownika, %",
+  "settings.floor_soc_help": "Poziom baterii, przy którym falownik odłącza obciążenie.",
+  "settings.house_rate": "Typowe zużycie, % na godzinę",
+  "settings.house_rate_help": "Wyuczone na podstawie przerw: {count}. Pozostaw puste, aby uczyć się od nowa.",
+  "settings.alert_low": "Ostrzeżenie o niskim poziomie baterii, %",
+  "settings.alert_critical": "Ostrzeżenie o krytycznym poziomie baterii, %",
+  "web.settings_invalid_forecast": "Sprawdź wartości prognozy: wyłączenie 0–50%, zużycie 0,5–50 %/h, ostrzeżenie krytyczne poniżej niskiego.",
+  "access.features": "Funkcje",
+  "web.feature_saved": "Ustawienie zapisane",
+  "web.feature_invalid": "Nieznany użytkownik lub funkcja",
+  "access.features_count": "{on} z {total}"
 }

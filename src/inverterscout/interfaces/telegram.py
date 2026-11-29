@@ -62,17 +62,44 @@ TELEGRAM_COMMAND_NAMES = tuple(name for name, _ in TELEGRAM_COMMAND_SPECS)
 
 
 def main_keyboard(language: str | None = None) -> ReplyKeyboardMarkup:
-    """Build the persistent keyboard in the currently selected language."""
+    """Build the persistent keyboard in the currently selected language.
+
+    Extension buttons (if any) are placed between Battery and Help.
+    """
+    from inverterscout.extensions import extension_buttons
+
+    first_row = [translate("telegram.button_battery", language=language)]
+    for spec in extension_buttons():
+        try:
+            first_row.append(spec.label(language))
+        except Exception as exc:  # noqa: BLE001 - a bad extension label must not break the keyboard
+            logger.warning("Extension button label failed: %s", type(exc).__name__)
+    first_row.append(translate("telegram.button_help", language=language))
     return ReplyKeyboardMarkup(
-        [
-            [
-                translate("telegram.button_battery", language=language),
-                translate("telegram.button_help", language=language),
-            ]
-        ],
+        [first_row],
         resize_keyboard=True,
         is_persistent=True,
     )
+
+
+def _extension_status_text(status: dict, language: str | None = None) -> str:
+    """Lines contributed by extensions, each starting with a newline.
+
+    The battery message inserts them right after the runtime estimate, before the
+    "updated" line, the same way its own optional lines are joined.
+    """
+    from inverterscout.extensions import status_sections
+
+    parts: list[str] = []
+    for section in status_sections():
+        try:
+            block = section(status, language)
+        except Exception as exc:  # noqa: BLE001 - a bad extension must not break the message
+            logger.warning("Extension status section failed: %s", type(exc).__name__)
+            continue
+        if block:
+            parts.append(block.strip("\n"))
+    return "".join(f"\n{part}" for part in parts)
 
 
 def telegram_commands(language: str | None = None) -> list[BotCommand]:
@@ -180,11 +207,34 @@ async def remove_subscriber(chat_id: int) -> None:
 
 async def notify_all(text: str) -> None:
     """Sending a notification to all subscribers."""
+    await _send_to(sub_mgr.subscribers - sub_mgr.blocked, text)
+
+
+async def notify_feature(feature_key: str, text: str) -> None:
+    """Send to approved users who have an extension feature switched on (admin page).
+
+    Blocked users never receive anything; users without an explicit choice get the
+    feature's default.
+    """
+    from inverterscout.extensions import user_features
+    from inverterscout.settings.user_features import is_enabled
+
+    default = next((f.default for f in user_features() if f.key == feature_key), True)
+    recipients = {
+        chat_id
+        for chat_id in sub_mgr.subscribers - sub_mgr.blocked
+        if is_enabled(chat_id, feature_key, default)
+    }
+    await _send_to(recipients, text)
+
+
+async def _send_to(chat_ids, text: str) -> None:
     if not _telegram_app:
         return
     to_remove = set()
-    approved_recipients = sub_mgr.subscribers - sub_mgr.blocked
-    for chat_id in list(approved_recipients):
+    for chat_id in list(chat_ids):
+        if chat_id in sub_mgr.blocked:
+            continue
         try:
             await _telegram_app.bot.send_message(
                 chat_id=chat_id,
@@ -338,6 +388,7 @@ async def on_battery_low(event: Event) -> None:
         generator_on=d.get("generator_on", False),
         pre_gen_soc=d.get("pre_gen_soc", 0),
         pre_gen_time=d.get("pre_gen_time", 0),
+        soc_at_grid_lost=d.get("soc_at_grid_lost", 0),
     )
     if est:
         estimate_line = translate(
@@ -366,6 +417,7 @@ async def on_battery_critical(event: Event) -> None:
         generator_on=d.get("generator_on", False),
         pre_gen_soc=d.get("pre_gen_soc", 0),
         pre_gen_time=d.get("pre_gen_time", 0),
+        soc_at_grid_lost=d.get("soc_at_grid_lost", 0),
     )
     if est:
         estimate_line = translate("telegram.estimate_remaining", remaining=est["remaining_text"])
@@ -580,6 +632,7 @@ async def cmd_battery(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
                 generator_on=data.generator_on,
                 pre_gen_soc=getattr(grid, "pre_gen_soc", 0),
                 pre_gen_time=getattr(grid, "pre_gen_time", 0),
+                soc_at_grid_lost=getattr(grid, "soc_at_grid_lost", 0),
             )
             if est:
                 estimate_line = translate(
@@ -618,7 +671,7 @@ async def cmd_battery(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         grid_line=grid_line,
         generator_line=gen_line,
         event_line=event_line,
-        estimate_line=estimate_line,
+        estimate_line=estimate_line + _extension_status_text(status),
         age=age_s,
     )
 
@@ -694,8 +747,23 @@ async def handle_button_text(update: Update, context: ContextTypes.DEFAULT_TYPE)
     }
     if text in battery_labels:
         await cmd_battery(update, context)
-    elif text in help_labels:
+        return
+    if text in help_labels:
         await cmd_help(update, context)
+        return
+
+    from inverterscout.extensions import extension_buttons
+
+    for spec in extension_buttons():
+        labels = set()
+        for lang in SUPPORTED_LANGUAGES:
+            try:
+                labels.add(spec.label(lang))
+            except Exception:  # noqa: BLE001 - ignore a bad extension label
+                pass
+        if text in labels:
+            await spec.handler(update, context)
+            return
 
 
 # ──────────────────────────────────────────────
@@ -939,6 +1007,20 @@ async def post_init(app: Application | None) -> None:
         len(scenario_engine.rules),
         len(consumption_monitor._monitored_devices()),
     )
+
+    # Optional extensions from INVERTERSCOUT_EXTENSIONS_DIR. Absent
+    # extensions directory -> nothing registered, behaviour unchanged.
+    from inverterscout.extensions import background_task_factories, load_extensions
+
+    load_extensions(
+        event_bus=event_bus,
+        state_mgr=state_mgr,
+        notify_all=notify_all,
+        notify_admin=notify_admin,
+        notify_feature=notify_feature,
+    )
+    for factory in background_task_factories():
+        asyncio.create_task(factory())
 
     from inverterscout.interfaces.web import HAS_AIOHTTP, start_web_server
 
