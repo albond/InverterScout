@@ -4,6 +4,10 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    ignore:
+      # tapo 0.9 removed ApiClient.generic_device(), which the Tapo driver uses.
+      - dependency-name: tapo
+        versions: [">=0.9"]
   - package-ecosystem: docker
     directory: "/"
     schedule:
