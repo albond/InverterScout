@@ -290,7 +290,12 @@ class TestEstimateBatteryRuntime:
         now = datetime(2024, 6, 15, 19, 0, 0)
         grid_lost = datetime(2024, 6, 15, 18, 0, 0).timestamp()
         result = self._estimate(
-            now, 85, grid_lost, generator_on=True, pre_gen_soc=0, pre_gen_time=0,
+            now,
+            85,
+            grid_lost,
+            generator_on=True,
+            pre_gen_soc=0,
+            pre_gen_time=0,
             soc_at_grid_lost=100,
         )
         assert result is None
@@ -301,7 +306,12 @@ class TestEstimateBatteryRuntime:
         grid_lost = datetime(2024, 6, 15, 18, 0, 0).timestamp()
         pre_gen_time = datetime(2024, 6, 15, 18, 1, 0).timestamp()
         result = self._estimate(
-            now, 85, grid_lost, generator_on=True, pre_gen_soc=98, pre_gen_time=pre_gen_time,
+            now,
+            85,
+            grid_lost,
+            generator_on=True,
+            pre_gen_soc=98,
+            pre_gen_time=pre_gen_time,
             soc_at_grid_lost=100,
         )
         assert result is None
@@ -312,7 +322,12 @@ class TestEstimateBatteryRuntime:
         grid_lost = datetime(2024, 6, 15, 18, 0, 0).timestamp()
         pre_gen_time = datetime(2024, 6, 15, 17, 0, 0).timestamp()  # invalid: before grid_lost
         result = self._estimate(
-            now, 70, grid_lost, generator_on=False, pre_gen_soc=99, pre_gen_time=pre_gen_time,
+            now,
+            70,
+            grid_lost,
+            generator_on=False,
+            pre_gen_soc=99,
+            pre_gen_time=pre_gen_time,
             soc_at_grid_lost=100,
         )
         assert result is not None

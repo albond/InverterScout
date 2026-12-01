@@ -215,7 +215,11 @@ def test_registers_user_feature_with_namespaced_key(monkeypatch, tmp_path):
 
 
 def test_invalid_feature_key_skips_the_extension(monkeypatch, tmp_path):
-    _write(tmp_path, "ext_badfeature_sample", "def register(ctx):\n    ctx.add_user_feature('a b', 'x')\n")
+    _write(
+        tmp_path,
+        "ext_badfeature_sample",
+        "def register(ctx):\n    ctx.add_user_feature('a b', 'x')\n",
+    )
     monkeypatch.setenv(extensions.EXTENSIONS_DIR_ENV, str(tmp_path))
     assert extensions.load_extensions() == []
     assert extensions.user_features() == []

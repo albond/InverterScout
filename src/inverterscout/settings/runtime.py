@@ -144,7 +144,9 @@ def estimate_battery_runtime(
             pre_gen_soc, soc_at_grid_lost, (pre_gen_time - grid_lost_time) / 3600, params
         )
     else:
-        rate = discharge_rate(soc, soc_at_grid_lost, (now_timestamp - grid_lost_time) / 3600, params)
+        rate = discharge_rate(
+            soc, soc_at_grid_lost, (now_timestamp - grid_lost_time) / 3600, params
+        )
 
     if not rate or rate <= 0:
         return None

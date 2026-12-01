@@ -717,8 +717,12 @@ async def test_extension_page_is_served_with_nav_link_and_css(monkeypatch):
     device_manager.get_log.return_value = []
     monkeypatch.setattr(web_server, "_test_tcp_connect", lambda *args: "OK")
     app = await web_server.start_web_server(
-        event_bus, MagicMock(), telegram_app=None, device_mgr=device_manager,
-        scenario_engine=MagicMock(), start_site=False,
+        event_bus,
+        MagicMock(),
+        telegram_app=None,
+        device_mgr=device_manager,
+        scenario_engine=MagicMock(),
+        start_site=False,
     )
     client = TestClient(TestServer(app))
     await client.start_server()
@@ -775,8 +779,13 @@ async def test_admin_feature_switches(monkeypatch):
     state_manager = MagicMock()
     state_manager.grid = FakeGridState()
     app = await web_server.start_web_server(
-        event_bus, state_manager, telegram_app=None, device_mgr=device_manager,
-        scenario_engine=MagicMock(), start_site=False, subscriber_mgr=subscribers,
+        event_bus,
+        state_manager,
+        telegram_app=None,
+        device_mgr=device_manager,
+        scenario_engine=MagicMock(),
+        start_site=False,
+        subscriber_mgr=subscribers,
     )
     client = TestClient(TestServer(app))
     await client.start_server()
@@ -809,8 +818,9 @@ async def test_admin_feature_switches(monkeypatch):
 
         bad = await client.post("/admin", data={**form, "feature": "nope.x"}, allow_redirects=False)
         assert bad.status == 400
-        stranger = await client.post("/admin", data={**on, "chat_id": "999999999"},
-                                     allow_redirects=False)
+        stranger = await client.post(
+            "/admin", data={**on, "chat_id": "999999999"}, allow_redirects=False
+        )
         assert stranger.status == 400
     finally:
         await client.close()
